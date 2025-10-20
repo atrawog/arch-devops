@@ -1,5 +1,6 @@
 {
   "name": "Arch DevOps",
+  "image": "ghcr.io/atrawog/arch-devops:latest",
   "build": {
     "dockerfile": "../Dockerfile",
     "context": ".."
@@ -46,6 +47,18 @@
   // Lifecycle Hooks
   // Docker GID sync is handled by the container's ENTRYPOINT (docker-entrypoint.sh)
   // No postStartCommand needed - entrypoint runs as root and syncs before services start
+
+  // Environment Variables from .env
+  // VS Code automatically loads .env from workspace root
+  // These provide additional mappings for host environment variables
+  "remoteEnv": {
+    "GITHUB_TOKEN": "${localEnv:GITHUB_TOKEN}",
+    "AWS_ACCESS_KEY_ID": "${localEnv:AWS_ACCESS_KEY_ID}",
+    "AWS_SECRET_ACCESS_KEY": "${localEnv:AWS_SECRET_ACCESS_KEY}",
+    "AWS_DEFAULT_REGION": "${localEnv:AWS_DEFAULT_REGION:us-east-1}",
+    "DISPLAY_WIDTH": "${localEnv:DISPLAY_WIDTH:1920}",
+    "DISPLAY_HEIGHT": "${localEnv:DISPLAY_HEIGHT:1080}"
+  },
 
   // Workspace Mount
   "workspaceMount": "source=${localWorkspaceFolder},target=/workspace,type=bind,consistency=cached",

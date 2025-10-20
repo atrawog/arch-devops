@@ -20,7 +20,13 @@
       "Bash(docker exec 644e87b7dc28 getent group 957)",
       "Bash(docker ps -a --filter \"label=devcontainer.local_folder=/var/home/atrawog/Sync/AI/atrawog/arch-devops\" --format \"{{.Names}}\\t{{.Image}}\\t{{.Status}}\")",
       "Bash(docker ps -a --format \"{{.Names}}\")",
-      "Bash(docker ps -a --filter \"label=devcontainer.config_file\" --format \"{{.ID}}\\t{{.Names}}\\t{{.Label \"\"devcontainer.local_folder\"\"}}\")"
+      "Bash(docker ps -a --filter \"label=devcontainer.config_file\" --format \"{{.ID}}\\t{{.Names}}\\t{{.Label \"\"devcontainer.local_folder\"\"}}\")",
+      "Bash(docker images arch-devops:latest --format \"{{.Repository}}:{{.Tag}}\\t{{.Size}}\\t{{.CreatedAt}}\")",
+      "Bash(if [ -f .env ])",
+      "Bash(then )",
+      "Bash(if grep -q '^GITHUB_TOKEN=' .env)",
+      "Bash(fi)",
+      "Bash(else )"
     ],
     "deny": [],
     "ask": []
