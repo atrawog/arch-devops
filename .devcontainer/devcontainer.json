@@ -10,6 +10,7 @@
   // updateRemoteUserUID will automatically remap to match host user
   "remoteUser": "jovian",
   "updateRemoteUserUID": true,
+  "overrideCommand": false,  // Preserve Dockerfile ENTRYPOINT for GID sync
 
   // Container Runtime Configuration
   // These match the flags used in our standard docker run command
@@ -43,10 +44,8 @@
   },
 
   // Lifecycle Hooks
-  // postStartCommand runs AFTER the container starts
-  // This syncs the Docker group GID to match the host's socket
-  // Using sudo to ensure proper permissions, and || true for DevContainer CLI strictness
-  "postStartCommand": "sudo /usr/local/bin/sync-docker-gid.sh || true",
+  // Docker GID sync is handled by the container's ENTRYPOINT (docker-entrypoint.sh)
+  // No postStartCommand needed - entrypoint runs as root and syncs before services start
 
   // Workspace Mount
   "workspaceMount": "source=${localWorkspaceFolder},target=/workspace,type=bind,consistency=cached",

@@ -1,0 +1,25 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(tree -L 3 -I '.git' .)",
+      "Bash(pixi --version)",
+      "WebFetch(domain:pixi.sh)",
+      "Bash(cat CLAUDE.md)",
+      "Bash(cat arch-devops.code-workspace)",
+      "Bash(devcontainer --version)",
+      "Bash(cat pixi.toml)",
+      "Bash(devcontainer --help)",
+      "Bash(pixi task list)",
+      "WebFetch(domain:containers.dev)",
+      "Bash(docker exec -u jovian 644e87b7dc28 id)",
+      "Bash(docker exec -u jovian 644e87b7dc28 ls -la /var/run/docker.sock)",
+      "Bash(docker logs 644e87b7dc28)",
+      "Bash(docker inspect 644e87b7dc28 --format '{{.Config.Entrypoint}}')",
+      "Bash(docker exec -u jovian 644e87b7dc28 bash -c 'stat -c \"\"%g\"\" /var/run/docker.sock 2>/dev/null && getent group docker')",
+      "Bash(docker exec -u jovian 644e87b7dc28 bash -l -c 'echo \"\"Testing bashrc auto-refresh logic\"\"; cat /home/jovian/.bashrc | grep -A20 \"\"Auto-refresh Docker\"\"')",
+      "Bash(docker exec 644e87b7dc28 getent group 957)"
+    ],
+    "deny": [],
+    "ask": []
+  }
+}

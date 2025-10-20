@@ -58,10 +58,44 @@ if [ -f /usr/share/bash-completion/bash_completion ]; then
     . /usr/share/bash-completion/bash_completion
 fi
 
+# Auto-refresh Docker group membership if stale
+# This handles the case where the shell started before GID sync completed
+# Only run if we haven't already refreshed in this session
+if [ -z "$DOCKER_GROUP_REFRESHED" ] && [ -e /var/run/docker.sock ] && command -v docker &>/dev/null; then
+    # Get current socket GID
+    SOCKET_GID=$(stat -c '%g' /var/run/docker.sock 2>/dev/null)
+
+    if [ -n "$SOCKET_GID" ]; then
+        # Check if we have this GID in our current groups
+        if ! id -G | grep -qw "$SOCKET_GID"; then
+            # We don't have the correct GID - need to refresh
+
+            # Check if the sync created a group with this GID
+            if getent group "$SOCKET_GID" &>/dev/null; then
+                # Mark that we're refreshing to prevent infinite loops
+                export DOCKER_GROUP_REFRESHED=1
+
+                # Silently refresh groups by replacing current shell
+                # This picks up the updated Docker group membership
+                exec bash
+            fi
+        fi
+    fi
+fi
+
 # Welcome message for interactive shells
 if [[ $- == *i* ]]; then
     echo "Welcome to Arch DevOps Container!"
     echo "AWS CLI, DevContainer CLI, and Claude CLI are available"
     echo "Aliases: awswhoami | dc (devcontainer) | cl, clc, cld, cldc (claude)"
     echo "NPM global packages are installed to: ~/.npm-global"
+
+    # Show Docker access status
+    if [ -e /var/run/docker.sock ]; then
+        if docker ps &>/dev/null 2>&1; then
+            echo "✓ Docker access: Ready"
+        else
+            echo "⚠ Docker access: Run 'exec bash' to refresh permissions"
+        fi
+    fi
 fi

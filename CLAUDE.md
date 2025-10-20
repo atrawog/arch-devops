@@ -150,12 +150,43 @@ pixi run dc-clean           # Stop and remove DevContainer
 - Connect via VNC client to `localhost:5900`
 - Use KRDC, TigerVNC, or any VNC viewer
 
+### Automatic Docker GID Synchronization
+
+**How It Works:**
+
+The container **automatically syncs** the Docker group GID at startup to match your host system. This happens via the entrypoint script (`docker-entrypoint.sh`) which:
+
+1. Runs as **root** before any user services start
+2. Detects the host's Docker socket GID (`/var/run/docker.sock`)
+3. Updates the container's `docker` group to match
+4. Adds the `jovian` user to the docker group
+5. Starts s6-overlay, which launches services as `jovian`
+
+**Key Benefits:**
+- ✅ **Automatic** - No manual configuration needed
+- ✅ **Portable** - Works on any host with Docker
+- ✅ **Reliable** - Syncs on every container start
+- ✅ **No rebuild** - Adapts to different host GIDs at runtime
+
+**Architecture:**
+```
+Container Startup Flow:
+1. ENTRYPOINT runs (as root)
+   └─> docker-entrypoint.sh
+       └─> sync-docker-gid.sh (detects host GID)
+           └─> Updates docker group GID
+               └─> Adds jovian to docker group
+2. s6-overlay starts (exec /init)
+   └─> Services run as jovian user
+       └─> Inherit correct docker group membership
+```
+
 ### Docker-from-Docker Verification
 
-After starting the DevContainer, verify Docker access works:
+After starting the container, verify Docker access works:
 
 ```bash
-# Inside the DevContainer
+# Inside the container
 docker ps                   # Should list host containers
 docker images               # Should show host images
 docker run hello-world      # Should work
@@ -163,84 +194,128 @@ id                          # Should show docker group membership
 ls -la /var/run/docker.sock # Should be accessible
 ```
 
-Or use the automated verification:
+Or use the automated diagnostic:
 ```bash
-pixi run dc-verify-docker
+pixi run docker-check-groups
 ```
 
 ### Troubleshooting Docker Access
 
-If `docker ps` fails inside the DevContainer:
+If `docker ps` fails with "permission denied":
 
-1. **Check GID Sync**:
-   ```bash
-   ls -la /var/run/docker.sock
-   id  # Check if you're in docker group
-   ```
+**1. Refresh Your Shell** (Most Common Fix)
 
-2. **Refresh Group Membership**:
-   ```bash
-   newgrp docker
-   # Or start a new shell
-   su - jovian
-   ```
+Your shell session was started before Docker GID sync completed. Simply start a new shell:
 
-3. **View Sync Logs**:
-   ```bash
-   docker logs arch-devops | grep docker-fix
-   ```
+```bash
+# Quick fix - restart shell with new group membership
+exec bash
 
-4. **Manual Sync** (if needed):
-   ```bash
-   sudo /usr/local/bin/sync-docker-gid.sh
-   ```
+# Or use our helper script
+/usr/local/bin/docker-refresh-groups.sh
+
+# Or use newgrp
+newgrp docker
+```
+
+**2. Verify GID Sync Ran Successfully**
+
+Check the container startup logs for Docker GID sync:
+
+```bash
+# From host
+pixi run logs | grep -A 5 "Docker socket"
+
+# Should show:
+# Docker socket detected, syncing GID permissions...
+# Host Docker socket GID: 970
+# ...
+# Docker GID sync complete
+```
+
+**3. Manual Diagnostic & Fix**
+
+Use our troubleshooting tools:
+
+```bash
+# Check current Docker access status
+pixi run docker-check-groups
+
+# Manually re-run GID sync if needed
+pixi run docker-fix-permissions
+
+# Refresh shell with correct groups
+pixi run docker-refresh-shell
+```
+
+**4. Verify Socket is Mounted**
+
+Ensure the container was started with Docker socket mounted:
+
+```bash
+docker inspect arch-devops | grep -A 5 "Mounts"
+# Should show: /var/run/docker.sock mapped
+```
 
 ### DevContainer Configuration
 
 The DevContainer configuration (`.devcontainer/devcontainer.json`) includes:
 - Socket mounting: `/var/run/docker.sock` from host
-- Automatic GID sync via `postStartCommand`
+- **Automatic GID sync via ENTRYPOINT** (runs before container services)
 - UID remapping via `updateRemoteUserUID`
-- Privileged mode for nested operations
 - VNC port forwarding (5900)
 - Pre-configured VS Code extensions
+- Shared memory size (--shm-size=2g) for Chrome
 
-**Important**: We do NOT use docker-in-docker or docker-outside-of-docker features, as our Dockerfile already includes Docker tools and custom GID sync logic.
+**Important**: We do NOT use:
+- `docker-in-docker` or `docker-outside-of-docker` features (Dockerfile includes Docker tools)
+- `postStartCommand` for permissions (ENTRYPOINT handles it)
+- `--privileged` mode (unnecessary with proper GID sync)
 
 ### Workflow Comparison
 
 | Method | Socket Mount | GID Sync | Use Case | Command Example |
 |--------|-------------|----------|----------|-----------------|
-| **Raw Docker** | Manual | Via entrypoint | Direct control | `docker run --privileged -v /var/run/docker.sock:...` |
+| **Raw Docker** | Manual via `-v` | Via entrypoint | Direct control | `docker run -v /var/run/docker.sock:...` |
 | **Pixi + Docker** | Via pixi.toml | Via entrypoint | Task automation | `pixi run dev` |
-| **DevContainer CLI** | Via devcontainer.json | Via postStartCommand | Standards-based | `pixi run dc-up` |
-| **VS Code** | Via devcontainer.json | Automatic | IDE integration | F1 → Reopen in Container |
+| **DevContainer CLI** | Via devcontainer.json | Via entrypoint | Standards-based | `pixi run dc-up` |
+| **VS Code** | Via devcontainer.json | Via entrypoint | IDE integration | F1 → Reopen in Container |
 
-All methods use the same Docker-from-Docker architecture and GID synchronization mechanism.
+**All methods use the same architecture:**
+- Docker-from-Docker (not Docker-in-Docker)
+- Automatic GID synchronization via ENTRYPOINT
+- No privileged mode required
+- Runtime-portable (works on any host)
 
 ## Container Architecture
 
 ### Multi-Layer Service Management
 
-The container uses **s6-overlay** for process supervision with a dependency chain:
+The container uses **s6-overlay** for process supervision with a clean dependency chain:
 
-1. **workspace-fix** → Ensures workspace permissions are correct
-2. **docker-fix** → Syncs Docker GID with host socket (depends on workspace-fix)
-3. **sway** → Starts Wayland compositor (depends on workspace-fix, docker-fix)
-4. **wayvnc** → Starts VNC server on port 5900 (depends on sway)
+1. **docker-entrypoint.sh** (runs as root before s6)
+   - Syncs Docker GID with host socket
+   - Ensures jovian user has correct permissions
+2. **s6-overlay services** (run as jovian user):
+   - **workspace-fix** → Ensures workspace permissions are correct
+   - **sway** → Starts Wayland compositor (depends on workspace-fix)
+   - **wayvnc** → Starts VNC server on port 5900 (depends on sway)
+
+**Key Design Principle**: Permission fixes happen BEFORE user services start, ensuring clean group membership inheritance.
 
 Services are defined in `config/s6/` with explicit dependencies managed through `dependencies.d/` directories.
 
-### Docker-in-Docker GID Synchronization
+### Docker Socket Permission Management
 
-**Critical Pattern**: When the host Docker socket is mounted (`/var/run/docker.sock`), the container automatically syncs GID to match:
+**Implementation**: When the host Docker socket is mounted at `/var/run/docker.sock`, the entrypoint script (`docker-entrypoint.sh`) automatically runs `sync-docker-gid.sh` which:
 
-- `sync-docker-gid.sh` reads the socket's GID via `stat -c '%g'`
-- Updates the container's `docker` group or creates `docker-host` group if GID conflicts exist
+- Reads the socket's GID via `stat -c '%g' /var/run/docker.sock`
+- Updates the container's `docker` group to match the host GID
+- Handles GID conflicts by creating `docker-host` group if needed
 - Adds the `jovian` user to the appropriate group
-- Runs at both entrypoint and as an s6 service for reliability
+- Verifies socket access before starting user services
 
-This pattern enables Docker commands from within the container to work seamlessly with the host Docker daemon.
+This pattern enables Docker commands from within the container to work seamlessly with the host Docker daemon, without requiring privileged mode or manual configuration.
 
 ### Wayland + VNC Architecture
 

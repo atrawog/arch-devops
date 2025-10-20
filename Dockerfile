@@ -1,5 +1,6 @@
 # syntax=docker/dockerfile:1
-FROM archlinux:base-devel
+ARG BASE_IMAGE=archlinux:base-devel
+FROM ${BASE_IMAGE}
 
 # Dev Container metadata
 LABEL devcontainer.metadata='{ \
@@ -127,30 +128,24 @@ RUN chown ${USER_UID}:${USER_GID} /home/jovian/.bashrc && \
 
 # Setup s6 service structure
 RUN mkdir -p /etc/s6-overlay/s6-rc.d/user/contents.d \
-             /etc/s6-overlay/s6-rc.d/docker-fix/dependencies.d \
              /etc/s6-overlay/s6-rc.d/sway/dependencies.d \
              /etc/s6-overlay/s6-rc.d/wayvnc/dependencies.d
 
 # Copy s6 service configurations
 COPY config/s6/workspace-fix /etc/s6-overlay/s6-rc.d/workspace-fix
-COPY config/s6/docker-fix /etc/s6-overlay/s6-rc.d/docker-fix
 COPY config/s6/sway /etc/s6-overlay/s6-rc.d/sway
 COPY config/s6/wayvnc /etc/s6-overlay/s6-rc.d/wayvnc
 
 # Set execute permissions for s6 service scripts
 RUN chmod +x /etc/s6-overlay/s6-rc.d/workspace-fix/up \
-             /etc/s6-overlay/s6-rc.d/docker-fix/up \
              /etc/s6-overlay/s6-rc.d/sway/run \
              /etc/s6-overlay/s6-rc.d/wayvnc/run
 
 # Configure s6 service dependencies
 RUN touch /etc/s6-overlay/s6-rc.d/user/contents.d/workspace-fix \
-          /etc/s6-overlay/s6-rc.d/user/contents.d/docker-fix \
           /etc/s6-overlay/s6-rc.d/user/contents.d/sway \
           /etc/s6-overlay/s6-rc.d/user/contents.d/wayvnc \
-          /etc/s6-overlay/s6-rc.d/docker-fix/dependencies.d/workspace-fix \
           /etc/s6-overlay/s6-rc.d/sway/dependencies.d/workspace-fix \
-          /etc/s6-overlay/s6-rc.d/sway/dependencies.d/docker-fix \
           /etc/s6-overlay/s6-rc.d/wayvnc/dependencies.d/sway
 
 # Copy Sway configuration
@@ -179,7 +174,12 @@ COPY scripts/docker-entrypoint.sh /usr/local/bin/docker-entrypoint.sh
 COPY scripts/launcher.sh /usr/local/bin/launcher.sh
 COPY scripts/launcher-strict.sh /usr/local/bin/launcher-strict.sh
 COPY scripts/sync-docker-gid.sh /usr/local/bin/sync-docker-gid.sh
-RUN chmod +x /usr/local/bin/docker-entrypoint.sh /usr/local/bin/launcher.sh /usr/local/bin/launcher-strict.sh /usr/local/bin/sync-docker-gid.sh && \
+COPY scripts/docker-refresh-groups.sh /usr/local/bin/docker-refresh-groups.sh
+RUN chmod +x /usr/local/bin/docker-entrypoint.sh \
+             /usr/local/bin/launcher.sh \
+             /usr/local/bin/launcher-strict.sh \
+             /usr/local/bin/sync-docker-gid.sh \
+             /usr/local/bin/docker-refresh-groups.sh && \
     chown root:root /usr/local/bin/*.sh
 
 # Environment

@@ -70,6 +70,23 @@ verify-tools = "bash scripts/verify-all-tools.sh arch-devops:latest"
 verify-docker = "bash scripts/verify-docker-permissions.sh"
 test-devcontainer-cli = "bash scripts/test-devcontainer-cli.sh"
 
+# Docker Troubleshooting Tasks
+docker-fix-permissions = "docker exec -it arch-devops /usr/local/bin/sync-docker-gid.sh"
+docker-refresh-shell = "docker exec -it arch-devops /usr/local/bin/docker-refresh-groups.sh"
+docker-check-groups = { cmd = """
+docker exec -it arch-devops bash -c '
+echo \"=== Docker Access Diagnostic ===\" &&
+echo \"User: $(whoami)\" &&
+echo \"Groups: $(id)\" &&
+echo \"\" &&
+echo \"Docker socket:\" &&
+ls -la /var/run/docker.sock &&
+echo \"\" &&
+echo \"Docker access test:\" &&
+docker ps 2>&1 | head -5
+'
+""" }
+
 # Debug Tasks
 debug-mouse = "bash scripts/debug-mouse.sh"
 debug-mouse-bindings = "bash scripts/debug-mouse-bindings.sh"
@@ -116,6 +133,9 @@ echo \"Docker Access:\" && docker ps >/dev/null 2>&1 && echo \"✓ Docker socket
 
 dc-test-docker = { cmd = "devcontainer exec --workspace-folder . bash scripts/test-docker-final.sh" }
 dc-test-all = { cmd = "devcontainer exec --workspace-folder . bash -c 'bash scripts/verify-all-tools.sh && bash scripts/test-docker-final.sh'" }
+
+# Comprehensive DevContainer + Docker-from-Docker test suite
+dc-test-comprehensive = "bash scripts/test-docker-devcontainer.sh"
 
 # Combined DevContainer workflows
 dc-dev = { depends-on = ["dc-up", "dc-verify-docker"] }
