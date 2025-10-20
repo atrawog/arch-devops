@@ -1,0 +1,96 @@
+{
+  "name": "Arch DevOps",
+  "image": "ghcr.io/atrawog/arch-devops:latest",
+
+  // User Configuration
+  // The 'jovian' user is created in the Dockerfile with UID/GID 1000
+  // updateRemoteUserUID will automatically remap to match host user
+  "remoteUser": "jovian",
+  "updateRemoteUserUID": true,
+  "overrideCommand": false,  // Preserve Dockerfile ENTRYPOINT for GID sync
+
+  // Container Runtime Configuration
+  // These match the flags used in our standard docker run command
+  "runArgs": [
+    "--privileged",              // Required for nested Docker and Sway/Wayland
+    "--cap-add=SYS_PTRACE",     // Required for debugging tools
+    "--security-opt=seccomp=unconfined",  // Required for full system access
+    "--shm-size=2g",            // Required for Chrome browser
+    "--hostname=arch-devops"
+  ],
+
+  // Docker Socket Mounting (Docker-from-Docker)
+  // CRITICAL: This mounts the HOST's Docker socket, enabling Docker-from-Docker
+  // NOT Docker-in-Docker (no nested daemon)
+  "mounts": [
+    {
+      "source": "/var/run/docker.sock",
+      "target": "/var/run/docker.sock",
+      "type": "bind"
+    }
+  ],
+
+  // Port Forwarding
+  "forwardPorts": [5900],
+  "portsAttributes": {
+    "5900": {
+      "label": "VNC (Wayland Desktop)",
+      "protocol": "tcp",
+      "onAutoForward": "notify"
+    }
+  },
+
+  // Lifecycle Hooks
+  // Docker GID sync is handled by the container's ENTRYPOINT (docker-entrypoint.sh)
+  // No postStartCommand needed - entrypoint runs as root and syncs before services start
+
+  // Environment Variables from .env
+  // VS Code automatically loads .env from workspace root
+  // These provide additional mappings for host environment variables
+  "remoteEnv": {
+    "GITHUB_TOKEN": "${localEnv:GITHUB_TOKEN}",
+    "AWS_ACCESS_KEY_ID": "${localEnv:AWS_ACCESS_KEY_ID}",
+    "AWS_SECRET_ACCESS_KEY": "${localEnv:AWS_SECRET_ACCESS_KEY}",
+    "AWS_DEFAULT_REGION": "${localEnv:AWS_DEFAULT_REGION:us-east-1}",
+    "DISPLAY_WIDTH": "${localEnv:DISPLAY_WIDTH:1920}",
+    "DISPLAY_HEIGHT": "${localEnv:DISPLAY_HEIGHT:1080}"
+  },
+
+  // Workspace Mount
+  "workspaceMount": "source=${localWorkspaceFolder},target=/workspace,type=bind,consistency=cached",
+  "workspaceFolder": "/workspace",
+
+  // VS Code Customizations
+  "customizations": {
+    "vscode": {
+      "extensions": [
+        "ms-azuretools.vscode-docker",
+        "redhat.vscode-yaml",
+        "tamasfe.even-better-toml",
+        "ms-vscode-remote.remote-containers",
+        "streetsidesoftware.code-spell-checker"
+      ],
+      "settings": {
+        "terminal.integrated.defaultProfile.linux": "bash",
+        "terminal.integrated.profiles.linux": {
+          "bash": {
+            "path": "/bin/bash",
+            "icon": "terminal-bash"
+          }
+        },
+        "docker.dockerPath": "/usr/bin/docker",
+        "files.watcherExclude": {
+          "**/.pixi/**": true
+        }
+      }
+    }
+  },
+
+  // DO NOT use Docker features
+  // Our Dockerfile already has Docker CLI tools installed
+  // Using docker-in-docker or docker-outside-of-docker features would:
+  // 1. Conflict with our custom GID sync mechanism
+  // 2. Install duplicate Docker tools
+  // 3. Break the existing Docker-from-Docker architecture
+  "features": {}
+}

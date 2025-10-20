@@ -90,6 +90,53 @@ pixi run dc-verify-docker
 4. VS Code will pull the pre-built image or fall back to building
 5. Connect to VNC at `localhost:5900` to access the desktop
 
+## Using the Template
+
+The `template/` directory provides a self-contained, portable configuration for using the pre-built image in **your own projects**. This is the recommended way to use arch-devops as a development environment.
+
+### What's Included
+
+The template contains:
+- `.devcontainer/devcontainer.json` - Simplified DevContainer config (no build)
+- `pixi.toml` - Minimal task configuration with dc-* commands only
+- `scripts/` - Real copies of dc-down.sh and load-env.sh (no symlinks)
+- `.env.example` - Environment variable template
+- `.gitignore` - Standard ignore patterns
+- `README.md` - Comprehensive usage guide
+
+### Quick Setup
+
+```bash
+# 1. Copy template to your project
+cp -r /path/to/arch-devops/template/* /path/to/your/project/
+
+# 2. Configure environment
+cd /path/to/your/project
+cp .env.example .env
+nano .env  # Add your credentials
+
+# 3. Start using the container
+pixi run dc-up              # Start DevContainer
+pixi run dc-verify-docker   # Verify Docker access
+pixi run dc-shell           # Open shell
+```
+
+Or with VS Code:
+1. Copy template files to your project
+2. Open project in VS Code
+3. F1 → "Dev Containers: Reopen in Container"
+4. Connect to VNC at `localhost:5900`
+
+### Key Features
+
+- **Fully Portable**: Copy anywhere, no dependencies on parent repo
+- **No Symlinks**: All files are real copies
+- **Pre-built Image**: Uses `ghcr.io/atrawog/arch-devops:latest`
+- **Self-Contained**: Works immediately after copying
+- **Your Workspace**: Your project directory becomes `/workspace` in container
+
+See [template/README.md](template/README.md) for complete documentation.
+
 ## GitHub Container Registry
 
 The image is published to GitHub Container Registry at:

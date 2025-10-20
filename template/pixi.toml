@@ -1,0 +1,52 @@
+[project]
+name = "my-devops-project"  # Customize this
+version = "1.0.0"
+description = "DevOps project using arch-devops container"
+channels = ["conda-forge"]
+platforms = ["linux-64"]
+
+[tasks]
+# DevContainer CLI Operations (Docker-from-Docker)
+# Uses @devcontainers/cli to build and run with DevContainer spec
+dc-up = "devcontainer up --workspace-folder ."
+dc-exec = "devcontainer exec --workspace-folder . bash"
+dc-shell = { depends-on = ["dc-exec"] }
+dc-config = "devcontainer read-configuration --workspace-folder ."
+
+# DevContainer lifecycle management (stops/removes containers by label)
+dc-stop = "bash scripts/dc-down.sh stop"
+dc-down = "bash scripts/dc-down.sh"
+dc-clean = { depends-on = ["dc-down"] }
+
+# DevContainer verification and testing
+dc-verify-docker = { cmd = """
+devcontainer exec --workspace-folder . bash -c '
+echo \"=== Docker-from-Docker Verification ===\" &&
+echo \"Docker CLI:\" && docker version --format \"Client: {{.Client.Version}}\" &&
+echo \"Docker Socket:\" && ls -la /var/run/docker.sock &&
+echo \"User Groups:\" && id &&
+echo \"Docker Access:\" && docker ps >/dev/null 2>&1 && echo \"✓ Docker socket access works\" || echo \"✗ Docker access failed\"
+'
+""" }
+
+# Combined DevContainer workflows
+dc-dev = { depends-on = ["dc-up", "dc-verify-docker"] }
+
+# Convenience aliases for DevContainer
+devcontainer = { depends-on = ["dc-up"] }
+dc = { depends-on = ["dc-up"] }
+
+# VNC Access
+vnc = { cmd = "echo 'Connect to VNC at: localhost:5900 (no password)' && echo 'Use KRDC, TigerVNC, or any VNC client'" }
+
+# Container Status
+status = { cmd = """
+echo '=== DevContainer Status ===' &&
+docker ps -a --filter label=devcontainer.local_folder --format 'table {{.Names}}\t{{.Status}}\t{{.Ports}}'
+""" }
+
+[dependencies]
+# No conda dependencies needed - this is a pure Docker project
+# Add tools here if needed:
+# python = ">=3.11"
+# pre-commit = "*"
