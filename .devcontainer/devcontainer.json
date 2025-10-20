@@ -1,0 +1,87 @@
+{
+  "name": "Arch DevOps",
+  "build": {
+    "dockerfile": "../Dockerfile",
+    "context": ".."
+  },
+
+  // User Configuration
+  // The 'jovian' user is created in the Dockerfile with UID/GID 1000
+  // updateRemoteUserUID will automatically remap to match host user
+  "remoteUser": "jovian",
+  "updateRemoteUserUID": true,
+
+  // Container Runtime Configuration
+  // These match the flags used in our standard docker run command
+  "runArgs": [
+    "--privileged",              // Required for nested Docker and Sway/Wayland
+    "--cap-add=SYS_PTRACE",     // Required for debugging tools
+    "--security-opt=seccomp=unconfined",  // Required for full system access
+    "--shm-size=2g",            // Required for Chrome browser
+    "--hostname=arch-devops"
+  ],
+
+  // Docker Socket Mounting (Docker-from-Docker)
+  // CRITICAL: This mounts the HOST's Docker socket, enabling Docker-from-Docker
+  // NOT Docker-in-Docker (no nested daemon)
+  "mounts": [
+    {
+      "source": "/var/run/docker.sock",
+      "target": "/var/run/docker.sock",
+      "type": "bind"
+    }
+  ],
+
+  // Port Forwarding
+  "forwardPorts": [5900],
+  "portsAttributes": {
+    "5900": {
+      "label": "VNC (Wayland Desktop)",
+      "protocol": "tcp",
+      "onAutoForward": "notify"
+    }
+  },
+
+  // Lifecycle Hooks
+  // postStartCommand runs AFTER the container starts
+  // This syncs the Docker group GID to match the host's socket
+  "postStartCommand": "/usr/local/bin/sync-docker-gid.sh",
+
+  // Workspace Mount
+  "workspaceMount": "source=${localWorkspaceFolder},target=/workspace,type=bind,consistency=cached",
+  "workspaceFolder": "/workspace",
+
+  // VS Code Customizations
+  "customizations": {
+    "vscode": {
+      "extensions": [
+        "ms-azuretools.vscode-docker",
+        "redhat.vscode-yaml",
+        "tamasfe.even-better-toml",
+        "ms-vscode-remote.remote-containers",
+        "streetsidesoftware.code-spell-checker"
+      ],
+      "settings": {
+        "terminal.integrated.defaultProfile.linux": "bash",
+        "terminal.integrated.profiles.linux": {
+          "bash": {
+            "path": "/bin/bash",
+            "icon": "terminal-bash"
+          }
+        },
+        "docker.dockerPath": "/usr/bin/docker",
+        "files.watcherExclude": {
+          "**/.pixi/**": true
+        }
+      }
+    }
+  },
+
+  // DO NOT use Docker features
+  // Our Dockerfile already has Docker CLI tools installed
+  // Using docker-in-docker or docker-outside-of-docker features would:
+  // 1. Conflict with our custom GID sync mechanism
+  // 2. Install duplicate Docker tools
+  // 3. Break the existing Docker-from-Docker architecture
+  "features": {}
+}

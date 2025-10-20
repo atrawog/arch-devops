@@ -1,0 +1,136 @@
+[project]
+name = "arch-devops"
+version = "1.0.0"
+description = "DevOps development container with Wayland desktop and VNC access"
+channels = ["conda-forge"]
+platforms = ["linux-64"]
+
+[tasks]
+# Core Docker Operations
+build = "docker build -t arch-devops:latest ."
+rebuild = "docker build --no-cache -t arch-devops:latest ."
+
+run = { cmd = """
+docker run -d \
+  --name arch-devops \
+  --hostname=arch-devops \
+  --privileged \
+  --cap-add=SYS_PTRACE \
+  --security-opt seccomp=unconfined \
+  --shm-size=2g \
+  -v $(pwd):/workspace:cached \
+  -v /var/run/docker.sock:/var/run/docker.sock \
+  -p 5900:5900 \
+  arch-devops:latest
+""" }
+
+stop = "docker stop arch-devops"
+restart = { depends-on = ["stop", "run"] }
+clean = { cmd = "docker stop arch-devops 2>/dev/null || true && docker rm arch-devops 2>/dev/null || true" }
+clean-all = { cmd = "docker stop arch-devops 2>/dev/null || true && docker rm arch-devops 2>/dev/null || true && docker rmi arch-devops:latest 2>/dev/null || true" }
+
+# Container Interaction
+shell = "docker exec -it arch-devops bash"
+shell-root = "docker exec -it -u root arch-devops bash"
+logs = "docker logs arch-devops"
+logs-follow = "docker logs -f arch-devops"
+ps = "docker ps -a --filter name=arch-devops"
+inspect = "docker inspect arch-devops"
+
+# VNC Access
+vnc = { cmd = "echo 'Connect to VNC at: localhost:5900 (no password)' && echo 'Use KRDC, TigerVNC, or any VNC client'" }
+
+# Composite Development Tasks
+dev = { depends-on = ["build", "run"] }
+dev-shell = { depends-on = ["build", "run", "shell"] }
+dev-clean = { depends-on = ["clean", "build", "run"] }
+
+# Test & Verification Tasks
+test-all = { cmd = """
+echo '=== Running All Tests ===' && \
+bash scripts/verify-all-tools.sh && \
+bash scripts/test-devtools.sh && \
+bash scripts/test-docker-final.sh && \
+bash scripts/test-devcontainer.sh && \
+echo '=== All Tests Complete ==='
+""" }
+
+test-tools = "bash scripts/verify-all-tools.sh arch-devops:latest"
+test-devtools = "bash scripts/test-devtools.sh"
+test-docker = "bash scripts/test-docker-final.sh"
+test-docker-permissions = "bash scripts/test-docker-permissions.sh"
+test-devcontainer = "bash scripts/test-devcontainer.sh"
+test-devcontainer-docker = "bash scripts/test-devcontainer-docker.sh"
+test-launcher = "bash scripts/test-launcher.sh"
+test-mouse-binding = "bash scripts/test-mouse-binding.sh"
+test-mouse-events = "bash scripts/test-mouse-events.sh"
+test-wofi = "bash scripts/test-wofi.sh"
+
+verify-tools = "bash scripts/verify-all-tools.sh arch-devops:latest"
+verify-docker = "bash scripts/verify-docker-permissions.sh"
+test-devcontainer-cli = "bash scripts/test-devcontainer-cli.sh"
+
+# Debug Tasks
+debug-mouse = "bash scripts/debug-mouse.sh"
+debug-mouse-bindings = "bash scripts/debug-mouse-bindings.sh"
+
+# Container Lifecycle Helpers
+status = { cmd = """
+echo '=== Container Status ===' && \
+docker ps -a --filter name=arch-devops --format 'table {{.Names}}\t{{.Status}}\t{{.Ports}}' && \
+echo '' && \
+echo '=== Image Info ===' && \
+docker images arch-devops --format 'table {{.Repository}}\t{{.Tag}}\t{{.Size}}\t{{.CreatedAt}}'
+""" }
+
+health = { cmd = """
+docker exec arch-devops bash -c '
+echo \"=== Service Status ===\" && \
+pgrep -l sway && echo \"✓ Sway running\" || echo \"✗ Sway not running\" && \
+pgrep -l wayvnc && echo \"✓ WayVNC running\" || echo \"✗ WayVNC not running\" && \
+ss -tln | grep 5900 && echo \"✓ VNC port listening\" || echo \"✗ VNC not listening\"
+'
+""" }
+
+# DevContainer CLI Operations (Docker-from-Docker)
+# Uses @devcontainers/cli to build and run with DevContainer spec
+dc-up = "devcontainer up --workspace-folder ."
+dc-build = "devcontainer build --workspace-folder ."
+dc-rebuild = "devcontainer build --no-cache --workspace-folder ."
+dc-exec = "devcontainer exec --workspace-folder . bash"
+dc-shell = { depends-on = ["dc-exec"] }
+dc-config = "devcontainer read-configuration --workspace-folder ."
+dc-stop = "docker stop arch-devops 2>/dev/null || true"
+dc-clean = { depends-on = ["dc-stop", "clean"] }
+
+# DevContainer verification and testing
+dc-verify-docker = { cmd = """
+devcontainer exec --workspace-folder . bash -c '
+echo \"=== Docker-from-Docker Verification ===\" &&
+echo \"Docker CLI:\" && docker version --format \"Client: {{.Client.Version}}\" &&
+echo \"Docker Socket:\" && ls -la /var/run/docker.sock &&
+echo \"User Groups:\" && id &&
+echo \"Docker Access:\" && docker ps >/dev/null 2>&1 && echo \"✓ Docker socket access works\" || echo \"✗ Docker access failed\"
+'
+""" }
+
+dc-test-docker = { cmd = "devcontainer exec --workspace-folder . bash scripts/test-docker-final.sh" }
+dc-test-all = { cmd = "devcontainer exec --workspace-folder . bash -c 'bash scripts/verify-all-tools.sh && bash scripts/test-docker-final.sh'" }
+
+# Combined DevContainer workflows
+dc-dev = { depends-on = ["dc-up", "dc-verify-docker"] }
+
+# Convenience aliases for DevContainer
+devcontainer = { depends-on = ["dc-up"] }
+dc = { depends-on = ["dc-up"] }
+
+# Quick Commands
+up = { depends-on = ["run"] }
+down = { depends-on = ["stop"] }
+reset = { depends-on = ["clean", "build", "run"] }
+
+[dependencies]
+# No conda dependencies needed - this is a pure Docker project
+# Add Python tools here if needed in the future, e.g.:
+# python = ">=3.11"
+# pre-commit = "*"
