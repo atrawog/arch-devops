@@ -45,7 +45,8 @@
   // Lifecycle Hooks
   // postStartCommand runs AFTER the container starts
   // This syncs the Docker group GID to match the host's socket
-  "postStartCommand": "/usr/local/bin/sync-docker-gid.sh",
+  // Using sudo to ensure proper permissions, and || true for DevContainer CLI strictness
+  "postStartCommand": "sudo /usr/local/bin/sync-docker-gid.sh || true",
 
   // Workspace Mount
   "workspaceMount": "source=${localWorkspaceFolder},target=/workspace,type=bind,consistency=cached",
