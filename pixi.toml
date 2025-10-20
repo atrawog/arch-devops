@@ -117,8 +117,11 @@ dc-rebuild = "devcontainer build --no-cache --workspace-folder ."
 dc-exec = "devcontainer exec --workspace-folder . bash"
 dc-shell = { depends-on = ["dc-exec"] }
 dc-config = "devcontainer read-configuration --workspace-folder ."
-dc-stop = "docker stop arch-devops 2>/dev/null || true"
-dc-clean = { depends-on = ["dc-stop", "clean"] }
+
+# DevContainer lifecycle management (stops/removes containers by label)
+dc-stop = "bash scripts/dc-down.sh stop"
+dc-down = "bash scripts/dc-down.sh"
+dc-clean = { depends-on = ["dc-down"] }
 
 # DevContainer verification and testing
 dc-verify-docker = { cmd = """

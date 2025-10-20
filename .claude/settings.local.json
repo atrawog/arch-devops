@@ -17,7 +17,10 @@
       "Bash(docker inspect 644e87b7dc28 --format '{{.Config.Entrypoint}}')",
       "Bash(docker exec -u jovian 644e87b7dc28 bash -c 'stat -c \"\"%g\"\" /var/run/docker.sock 2>/dev/null && getent group docker')",
       "Bash(docker exec -u jovian 644e87b7dc28 bash -l -c 'echo \"\"Testing bashrc auto-refresh logic\"\"; cat /home/jovian/.bashrc | grep -A20 \"\"Auto-refresh Docker\"\"')",
-      "Bash(docker exec 644e87b7dc28 getent group 957)"
+      "Bash(docker exec 644e87b7dc28 getent group 957)",
+      "Bash(docker ps -a --filter \"label=devcontainer.local_folder=/var/home/atrawog/Sync/AI/atrawog/arch-devops\" --format \"{{.Names}}\\t{{.Image}}\\t{{.Status}}\")",
+      "Bash(docker ps -a --format \"{{.Names}}\")",
+      "Bash(docker ps -a --filter \"label=devcontainer.config_file\" --format \"{{.ID}}\\t{{.Names}}\\t{{.Label \"\"devcontainer.local_folder\"\"}}\")"
     ],
     "deny": [],
     "ask": []
