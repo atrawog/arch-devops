@@ -1,5 +1,5 @@
 # syntax=docker/dockerfile:1
-FROM archlinux:base-devel-20251019.0.437072
+FROM archlinux:base-devel
 
 # Dev Container metadata
 LABEL devcontainer.metadata='{ \
@@ -32,41 +32,42 @@ RUN tar -C / -Jxpf /tmp/s6-overlay-noarch.tar.xz && \
 RUN --mount=type=cache,target=/var/cache/pacman/pkg,sharing=locked \
     pacman -Syu --noconfirm && \
     pacman -S --noconfirm \
+    adwaita-icon-theme \
+    aws-cli \
     base-devel \
-    git \
-    sudo \
     docker \
-    docker-compose \
     docker-buildx \
-    sway \
-    wayvnc \
-    xorg-xwayland \
-    mesa \
-    ttf-liberation \
+    docker-compose \
     foot \
-    just \
-    pixi \
-    opentofu \
-    scaleway-cli \
-    kubectl \
-    helm \
-    jq \
+    gdk-pixbuf2 \
+    git \
     github-cli \
+    helm \
+    iproute2 \
+    jq \
+    just \
+    kubectl \
+    librsvg \
+    mesa \
+    net-tools \
+    neovim \
     nodejs \
     npm \
-    neovim \
     openssh \
+    opentofu \
+    pixi \
     rsync \
-    wayland-utils \
-    net-tools \
-    iproute2 \
+    scaleway-cli \
     shadow \
+    sudo \
+    sway \
+    ttf-font-awesome \
+    ttf-liberation \
+    wayland-utils \
+    wayvnc \
     wofi \
     waybar \
-    ttf-font-awesome \
-    gdk-pixbuf2 \
-    librsvg \
-    adwaita-icon-theme
+    xorg-xwayland
 
 # Create jovian user with default UID/GID
 # DevContainers will automatically sync UID/GID via updateRemoteUserUID
@@ -94,10 +95,10 @@ RUN --mount=type=cache,target=/var/cache/pacman/pkg,sharing=locked,uid=1000,gid=
     --mount=type=cache,target=/home/jovian/.cache/yay,sharing=locked,uid=1000,gid=1000 \
     yay -S --noconfirm google-chrome
 
-# Configure npm and install Claude CLI as jovian user
+# Configure npm and install global packages as jovian user
 RUN source ~/.bashrc && \
     npm config set prefix ~/.npm-global && \
-    npm install -g @anthropic-ai/claude-code && \
+    npm install -g @anthropic-ai/claude-code @devcontainers/cli && \
     npm list -g --depth=0 > ~/npm-global-packages.txt
 
 USER root

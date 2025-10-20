@@ -288,14 +288,60 @@ Connect via VNC to `localhost:5900` (no authentication required). Compatible wit
 
 ### Pre-installed DevOps Tools
 
-- **Infrastructure as Code**: OpenTofu (Terraform), Scaleway CLI
+- **Cloud Providers**: AWS CLI, Scaleway CLI
+- **Infrastructure as Code**: OpenTofu (Terraform)
 - **Kubernetes**: kubectl, Helm
 - **Container Runtime**: Docker, docker-compose, docker-buildx
+- **DevContainer**: DevContainer CLI (`@devcontainers/cli`)
 - **Package Management**: pixi (Python), npm (Node.js)
 - **Task Runner**: just (justfile executor)
 - **Version Control**: git, GitHub CLI (gh)
 - **Development**: Node.js, npm, neovim, rsync, openssh
 - **AI Development**: Claude CLI (`@anthropic-ai/claude-code`)
+
+### AWS CLI Usage
+
+The AWS CLI v2 is pre-installed for managing AWS resources from within the container:
+
+```bash
+# Configure AWS credentials (first time setup)
+aws configure
+
+# Check current identity
+aws sts get-caller-identity  # or use alias: awswhoami
+
+# List S3 buckets
+aws s3 ls
+
+# Describe EC2 instances
+aws ec2 describe-instances
+
+# Get available regions
+aws ec2 describe-regions --output table
+```
+
+**Credentials Management**: Mount your `~/.aws` directory or use environment variables:
+
+```bash
+# Via Docker run:
+docker run -v ~/.aws:/home/jovian/.aws:ro ...
+
+# Via DevContainer - add to .devcontainer/devcontainer.json:
+{
+  "mounts": [
+    {
+      "source": "${localEnv:HOME}/.aws",
+      "target": "/home/jovian/.aws",
+      "type": "bind"
+    }
+  ]
+}
+
+# Or use environment variables:
+docker run -e AWS_ACCESS_KEY_ID=xxx -e AWS_SECRET_ACCESS_KEY=yyy ...
+```
+
+**Helpful Alias**: `awswhoami` - Quick identity check using `aws sts get-caller-identity`
 
 ### Desktop Environment
 

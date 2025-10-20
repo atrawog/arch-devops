@@ -124,6 +124,12 @@ dc-dev = { depends-on = ["dc-up", "dc-verify-docker"] }
 devcontainer = { depends-on = ["dc-up"] }
 dc = { depends-on = ["dc-up"] }
 
+# AWS CLI Helpers
+aws-whoami = "docker exec -it arch-devops aws sts get-caller-identity"
+aws-regions = "docker exec -it arch-devops aws ec2 describe-regions --output table"
+aws-configure = "docker exec -it arch-devops aws configure"
+aws-s3-ls = "docker exec -it arch-devops aws s3 ls"
+
 # Quick Commands
 up = { depends-on = ["run"] }
 down = { depends-on = ["stop"] }
