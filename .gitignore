@@ -35,6 +35,9 @@ logs/
 tmp/
 temp/
 
+# Claude Code
+.claude/settings.local.json
+
 # DevContainer
 .devcontainer/.tmp/
 .devcontainer/*-lock.json
